@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RoadRescue — Bengaluru</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --orange:#E8500A;--orange-dark:#C43E06;--orange-light:#FFF0E8;
+  --surface:#F7F6F3;--card:#FFFFFF;--border:rgba(0,0,0,0.09);--text:#1A1A1A;--muted:#6B7280;
+  --green:#22C55E;--yellow:#EAB308;--red:#EF4444;--blue:#3B82F6;
+  --safe:#DCFCE7;--safe-text:#166534;--warn:#FEF9C3;--warn-text:#854D0E;
+  --danger:#FEE2E2;--danger-text:#991B1B;--radius:16px;
+  --font:-apple-system,'SF Pro Display','Segoe UI',sans-serif;
+}
+html,body{height:100%;overflow:hidden;font-family:var(--font);background:radial-gradient(ellipse at 30% 20%,#f5ede4,#e5ddd5)}
+#app-shell{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;}
+.phone{width:min(390px,100vw);height:min(844px,100vh);background:var(--surface);border-radius:clamp(0px,4vw,40px);overflow:hidden;border:1px solid rgba(0,0,0,.12);display:flex;flex-direction:column;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.25)}
+.screen{display:none;flex-direction:column;height:100%;flex:1;overflow:hidden}
+.screen.active{display:flex}
+.scrollable{flex:1;overflow-y:auto;padding:0 16px 90px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.scrollable::-webkit-scrollbar{display:none}
+.status-bar{background:var(--orange);padding:12px 20px 8px;display:flex;justify-content:space-between;align-items:center;color:white;font-size:11px;font-weight:600;flex-shrink:0}
+.bottom-nav{background:var(--card);border-top:.5px solid var(--border);display:flex;align-items:center;justify-content:space-around;padding:8px 0 max(12px,env(safe-area-inset-bottom));flex-shrink:0;z-index:10}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:6px 10px;border-radius:12px;transition:background .15s;user-select:none}
+.nav-item:active{background:var(--orange-light)}
+.nav-item.active .nav-icon-wrap,.nav-item.active .nav-label{color:var(--orange)}
+.nav-icon-wrap{font-size:21px;line-height:1}
+.nav-label{font-size:9px;color:var(--muted);font-weight:600}
+.cam-btn{width:58px;height:58px;background:var(--orange);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-top:-22px;border:3px solid var(--surface);font-size:24px;box-shadow:0 4px 16px rgba(232,80,10,.4);flex-shrink:0;transition:transform .15s;user-select:none}
+.cam-btn:active{transform:scale(.94)}
+.section-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:18px 0 10px}
+.card{background:var(--card);border-radius:var(--radius);border:.5px solid var(--border);padding:14px 16px;margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px}
+.badge-green{background:var(--safe);color:var(--safe-text)}
+.badge-yellow{background:var(--warn);color:var(--warn-text)}
+.badge-red{background:var(--danger);color:var(--danger-text)}
+.badge-blue{background:#EFF6FF;color:#1D4ED8}
+.badge-orange{background:var(--orange-light);color:var(--orange)}
+.chip{display:inline-flex;align-items:center;background:var(--orange-light);color:var(--orange);border-radius:20px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;border:1.5px solid transparent;transition:all .15s}
+.chip.active{background:var(--orange);color:white}
+.input-field{width:100%;padding:13px 14px;border:1.5px solid var(--border);border-radius:12px;font-size:15px;background:var(--card);color:var(--text);outline:none;margin-bottom:10px;font-family:var(--font);transition:border-color .2s}
+.input-field:focus{border-color:var(--orange)}
+.btn{width:100%;padding:14px;background:var(--orange);color:white;border:none;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;transition:background .15s,transform .1s;font-family:var(--font)}
+.btn:hover{background:var(--orange-dark)}
+.btn:active{transform:scale(.98)}
+.btn-outline{background:transparent;border:2px solid var(--orange);color:var(--orange);margin-top:10px}
+.btn-outline:hover{background:var(--orange-light)}
+.otp-row{display:flex;gap:10px;margin-bottom:16px;justify-content:center}
+.otp-box{width:46px;height:56px;border:2px solid var(--border);border-radius:12px;font-size:22px;font-weight:800;text-align:center;color:var(--text);background:var(--card);outline:none;transition:border-color .2s}
+.otp-box:focus{border-color:var(--orange)}
+.otp-box.filled{border-color:var(--orange);background:var(--orange-light);color:var(--orange)}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.stat-card{background:var(--card);border:.5px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center}
+.stat-num{font-size:28px;font-weight:800;color:var(--orange);line-height:1}
+.stat-lbl{font-size:11px;color:var(--muted);margin-top:4px;font-weight:600}
+.issue-item{display:flex;align-items:flex-start;gap:12px;background:var(--card);border:.5px solid var(--border);border-radius:var(--radius);padding:13px 14px;margin-bottom:8px;cursor:pointer;transition:border-color .15s}
+.issue-item:active{border-color:var(--orange)}
+/* ── CAMERA ── */
+#screen-camera{background:#000}
+.cam-wrapper{flex:1;position:relative;overflow:hidden;background:#000}
+#cam-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#cam-canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+/* Guide overlay — pointer-events:none so it never blocks video */
+.cam-guide-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:5}
+.cam-frame{width:220px;height:170px;border:2px solid rgba(255,255,255,.45);border-radius:14px;position:relative;animation:pulseFrame 2s ease-in-out infinite}
+@keyframes pulseFrame{0%,100%{border-color:rgba(255,255,255,.35)}50%{border-color:rgba(232,80,10,.9)}}
+.cc{position:absolute;width:20px;height:20px;border-color:var(--orange);border-style:solid}
+.cc.tl{top:-2px;left:-2px;border-width:3px 0 0 3px;border-radius:5px 0 0 0}
+.cc.tr{top:-2px;right:-2px;border-width:3px 3px 0 0;border-radius:0 5px 0 0}
+.cc.bl{bottom:-2px;left:-2px;border-width:0 0 3px 3px;border-radius:0 0 0 5px}
+.cc.br{bottom:-2px;right:-2px;border-width:0 3px 3px 0;border-radius:0 0 5px 0}
+.scan-line{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--orange),transparent);animation:scan 2.5s ease-in-out infinite}
+@keyframes scan{0%{top:0}100%{top:100%}}
+/* Controls bar at bottom of camera view */
+.cam-controls-bar{position:absolute;bottom:0;left:0;right:0;z-index:10;padding:18px 24px 24px;display:flex;justify-content:space-around;align-items:center;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.shutter-btn{width:68px;height:68px;border-radius:50%;background:white;border:4px solid rgba(255,255,255,.45);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 4px 20px rgba(0,0,0,.3);transition:transform .1s;flex-shrink:0}
+.shutter-btn:active{transform:scale(.88)}
+.cam-side-btn{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.2);transition:background .15s}
+.cam-side-btn:active{background:rgba(255,255,255,.3)}
+/* No-camera fallback — shown INSTEAD of video, no overlap */
+.cam-fallback{position:absolute;inset:0;background:linear-gradient(135deg,#1a2a1a,#0d1f0d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:6;padding:24px;text-align:center}
+.cam-fallback h3{color:white;font-size:16px;font-weight:700}
+.cam-fallback p{color:rgba(255,255,255,.7);font-size:13px;line-height:1.5}
+.upload-label{display:inline-flex;align-items:center;gap:8px;padding:14px 28px;background:var(--orange);color:white;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;transition:background .15s}
+.upload-label:active{background:var(--orange-dark)}
+/* top bar overlay on camera */
+.cam-top-bar{position:absolute;top:0;left:0;right:0;z-index:10;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(rgba(0,0,0,.5),transparent)}
+.cam-top-btn{color:white;font-size:14px;font-weight:700;cursor:pointer;padding:6px 12px;background:rgba(255,255,255,.15);border-radius:10px;backdrop-filter:blur(4px)}
+/* AI results screen */
+.ai-screen{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.captured-thumb{height:160px;flex-shrink:0;overflow:hidden;background:#111;display:flex;align-items:center;justify-content:center}
+.captured-thumb img{width:100%;height:100%;object-fit:cover}
+.danger-score{display:flex;align-items:center;justify-content:center;width:74px;height:74px;border-radius:50%;background:var(--danger);border:3px solid var(--red);font-size:24px;font-weight:900;color:var(--danger-text);margin:0 auto 10px}
+.severity-bar{display:flex;gap:3px;margin-top:8px}
+.severity-seg{height:8px;flex:1;border-radius:4px;background:#E5E7EB}
+.severity-seg.low{background:var(--green)}
+.severity-seg.mid{background:var(--yellow)}
+.severity-seg.high{background:var(--red)}
+.status-step{display:flex;flex-direction:column;align-items:center;flex:1}
+.status-dot{width:22px;height:22px;border-radius:50%;background:#E5E7EB;border:2px solid #D1D5DB;display:flex;align-items:center;justify-content:center;font-size:10px;z-index:1}
+.status-dot.done{background:var(--orange);border-color:var(--orange);color:white}
+.status-dot.current{background:white;border-color:var(--orange);border-width:2.5px}
+.status-line{height:2px;flex:1;background:#E5E7EB}
+.status-line.done{background:var(--orange)}
+.leaderboard-item{display:flex;align-items:center;gap:12px;padding:13px 14px;background:var(--card);border:.5px solid var(--border);border-radius:var(--radius);margin-bottom:8px}
+.rank-num{font-size:14px;font-weight:800;width:24px;text-align:center;color:var(--muted)}
+.avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.pts-chip{margin-left:auto;background:var(--orange-light);color:var(--orange);border-radius:20px;padding:4px 11px;font-size:11px;font-weight:800;white-space:nowrap}
+.reward-card{background:var(--card);border-radius:var(--radius);border:.5px solid var(--border);padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:border-color .15s}
+.reward-card.featured{border:2px solid var(--orange);background:var(--orange-light)}
+.redeem-btn{padding:8px 18px;background:var(--orange);color:white;border:none;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);flex-shrink:0}
+.redeem-btn:active{opacity:.85}
+.profile-header{background:var(--orange);padding:24px 20px 64px;display:flex;align-items:center;gap:16px;flex-shrink:0}
+.profile-avatar{width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:white;border:3px solid rgba(255,255,255,.45)}
+.toast{position:absolute;top:68px;left:14px;right:14px;background:rgba(26,26,26,.95);color:white;border-radius:14px;padding:13px 16px;font-size:13px;font-weight:500;z-index:999;display:none;backdrop-filter:blur(8px)}
+.toast.show{display:block;animation:toastIn .3s ease}
+@keyframes toastIn{from{transform:translateY(-12px);opacity:0}to{transform:translateY(0);opacity:1}}
+.live-dot{width:8px;height:8px;background:#4ADE80;border-radius:50%;display:inline-block;animation:pulseDot 1.5s infinite}
+@keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.3}}
+.loading-dots span{animation:blink 1.2s infinite}
+.loading-dots span:nth-child(2){animation-delay:.2s}
+.loading-dots span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.15}40%{opacity:1}}
+.animate-in{animation:fadeUp .35s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.tab-row{display:flex;gap:7px;padding:12px 16px 0;overflow-x:auto;flex-shrink:0}
+.tab-row::-webkit-scrollbar{display:none}
+.progress-bar{height:7px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden;margin-top:8px}
+.progress-fill{height:100%;background:white;border-radius:4px}
+.progress-bar.dark{background:#E5E7EB}
+.progress-fill.dark{background:var(--orange)}
+.heatmap-cell{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:800;color:white;cursor:pointer;transition:transform .12s;flex:1}
+.heatmap-cell:active{transform:scale(1.2)}
+.vote-btn{flex:1;padding:9px 6px;border-radius:10px;border:1.5px solid var(--border);background:transparent;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;transition:all .15s;color:var(--text);font-family:var(--font)}
+.vote-btn.v-exists{background:var(--danger);border-color:var(--red);color:var(--danger-text)}
+.vote-btn.v-fixed{background:var(--safe);border-color:var(--green);color:var(--safe-text)}
+.settings-row{padding:14px 16px;border-bottom:.5px solid var(--border);display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.settings-row:last-child{border-bottom:none}
+.toggle{width:40px;height:22px;border-radius:11px;position:relative;flex-shrink:0;transition:background .2s}
+.toggle .knob{width:18px;height:18px;background:white;border-radius:50%;position:absolute;top:2px;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.toggle.on{background:var(--orange)}.toggle.on .knob{left:20px}
+.toggle.off{background:#D1D5DB}.toggle.off .knob{left:2px}
+.alert-banner{background:#FFF7ED;border:1px solid #FED7AA;border-radius:12px;padding:11px 14px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start}
+.modal-overlay{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:500;display:none;align-items:flex-end}
+.modal-overlay.open{display:flex}
+.modal-sheet{background:var(--card);border-radius:20px 20px 0 0;width:100%;padding:20px;animation:slideUp .3s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.voucher-code{background:#1A1A1A;color:#4ADE80;font-family:monospace;font-size:18px;font-weight:800;text-align:center;padding:14px;border-radius:10px;letter-spacing:3px;margin:12px 0}
+/* Report modal */
+.report-modal{position:absolute;inset:0;background:var(--surface);z-index:400;display:none;flex-direction:column;overflow:hidden}
+.report-modal.open{display:flex}
+.report-img{width:100%;height:200px;object-fit:cover;flex-shrink:0}
+</style>
+</head>
+<body>
+<div id="app-shell">
+<div class="phone" id="phone">
+<div class="toast" id="toast"></div>
+
+<!-- REDEEM MODAL -->
+<div class="modal-overlay" id="redeem-modal">
+  <div class="modal-sheet">
+    <div style="font-size:14px;font-weight:700;color:var(--muted);margin-bottom:4px;">🎁 Reward Redeemed!</div>
+    <div id="modal-title" style="font-size:20px;font-weight:900;color:var(--text);margin-bottom:4px;"></div>
+    <div id="modal-desc" style="font-size:12px;color:var(--muted);margin-bottom:6px;"></div>
+    <div class="voucher-code" id="modal-code"></div>
+    <div style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:14px;">Valid 30 days · Screenshot to save</div>
+    <button class="btn" onclick="closeModal()">✅ Done</button>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="copyCode()">📋 Copy Code</button>
+  </div>
+</div>
+
+<!-- REPORT DETAIL MODAL -->
+<div class="report-modal" id="report-modal">
+  <div class="status-bar" style="flex-shrink:0;">
+    <span style="cursor:pointer" onclick="closeReport()">‹ Back</span>
+    <span>Report Details</span>
+    <span></span>
+  </div>
+  <div style="flex:1;overflow-y:auto;">
+    <img id="rmod-img" class="report-img" src="" alt="Report photo" onerror="this.style.display='none'">
+    <div style="padding:16px;">
+      <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:10px;">
+        <div style="flex:1;">
+          <div id="rmod-title" style="font-size:18px;font-weight:900;color:var(--text);"></div>
+          <div id="rmod-loc" style="font-size:12px;color:var(--muted);margin-top:3px;"></div>
+        </div>
+        <span id="rmod-badge" class="badge"></span>
+      </div>
+      <div id="rmod-body" style="font-size:13px;color:var(--text);line-height:1.7;"></div>
+      <div style="margin-top:14px;display:flex;gap:8px;">
+        <button class="vote-btn" onclick="castVoteModal('exists')">👍 Still Exists</button>
+        <button class="vote-btn" onclick="castVoteModal('fixed')">✅ Fixed</button>
+      </div>
+      <button class="btn" style="margin-top:14px;" onclick="closeReport()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN: LOGIN
+═══════════════════════════════ -->
+<div class="screen active" id="screen-login">
+  <div style="background:var(--orange);padding:48px 28px 32px;text-align:center;color:white;flex-shrink:0;">
+    <div style="font-size:52px;margin-bottom:10px;">🛣️</div>
+    <div style="font-size:28px;font-weight:900;letter-spacing:-1px;">RoadRescue</div>
+    <div style="font-size:13px;opacity:.85;margin-top:5px;font-weight:500;">Bengaluru's Road Safety Platform</div>
+    <div style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+      <span style="background:rgba(255,255,255,.15);border-radius:20px;padding:4px 12px;font-size:10px;font-weight:700;">🤖 AI Detection</span>
+      <span style="background:rgba(255,255,255,.15);border-radius:20px;padding:4px 12px;font-size:10px;font-weight:700;">🏆 Rewards</span>
+      <span style="background:rgba(255,255,255,.15);border-radius:20px;padding:4px 12px;font-size:10px;font-weight:700;">🗺️ Live Map</span>
+    </div>
+  </div>
+  <div class="scrollable" style="padding-top:28px;">
+    <div id="login-step1">
+      <div style="margin-bottom:22px;">
+        <div style="font-size:22px;font-weight:800;color:var(--text);margin-bottom:7px;">Enter Mobile Number</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.5;">We'll send a one-time password to verify your identity</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <div style="padding:13px 14px;border:1.5px solid var(--border);border-radius:12px;font-size:15px;background:var(--card);color:var(--muted);white-space:nowrap;flex-shrink:0;">🇮🇳 +91</div>
+        <input class="input-field" style="margin-bottom:0;flex:1;" type="tel" placeholder="98765 43210" id="phone-input" maxlength="10" inputmode="numeric">
+      </div>
+      <button class="btn" onclick="showOTP()">Send OTP →</button>
+      <button class="btn btn-outline" onclick="guestLogin()">Continue as Guest</button>
+    </div>
+    <div id="login-step2" style="display:none;">
+      <div style="margin-bottom:22px;">
+        <div style="font-size:22px;font-weight:800;color:var(--text);margin-bottom:7px;">Verify OTP</div>
+        <div style="font-size:13px;color:var(--muted);">Sent to <strong>+91 98765 43210</strong></div>
+      </div>
+      <div class="otp-row">
+        <input class="otp-box" maxlength="1" id="otp0" oninput="otpInput(this,0)" inputmode="numeric" type="tel">
+        <input class="otp-box" maxlength="1" id="otp1" oninput="otpInput(this,1)" inputmode="numeric" type="tel">
+        <input class="otp-box" maxlength="1" id="otp2" oninput="otpInput(this,2)" inputmode="numeric" type="tel">
+        <input class="otp-box" maxlength="1" id="otp3" oninput="otpInput(this,3)" inputmode="numeric" type="tel">
+        <input class="otp-box" maxlength="1" id="otp4" oninput="otpInput(this,4)" inputmode="numeric" type="tel">
+        <input class="otp-box" maxlength="1" id="otp5" oninput="otpInput(this,5)" inputmode="numeric" type="tel">
+      </div>
+      <div id="auto-msg" style="font-size:12px;color:var(--orange);margin-bottom:14px;text-align:center;font-weight:600;padding:10px;background:var(--orange-light);border-radius:10px;">
+        <span class="loading-dots"><span>● </span><span>● </span><span>●</span></span> Auto-detecting OTP via SMS...
+      </div>
+      <button class="btn" onclick="verifyOTP()">Verify & Login</button>
+      <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--muted);">Didn't receive? <span style="color:var(--orange);font-weight:700;cursor:pointer;" onclick="showToast('📲 OTP resent')">Resend OTP</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN: HOME
+═══════════════════════════════ -->
+<div class="screen" id="screen-home">
+  <div class="status-bar">
+    <span>📍 Bengaluru</span>
+    <span style="display:flex;align-items:center;gap:5px;"><span class="live-dot"></span> Live</span>
+    <span>9:41 AM</span>
+  </div>
+  <div style="background:var(--orange);padding:14px 16px 18px;flex-shrink:0;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div>
+        <div style="font-size:11px;color:rgba(255,255,255,.75);font-weight:600;">Welcome back</div>
+        <div style="font-size:20px;font-weight:800;color:white;">User 👋</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div style="background:rgba(255,255,255,.18);border-radius:20px;padding:5px 13px;font-size:12px;font-weight:800;color:white;cursor:pointer;" onclick="showScreen('rewards')">🏆 1,240 pts</div>
+        <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-weight:800;color:white;font-size:14px;cursor:pointer;" onclick="showScreen('profile')">U</div>
+      </div>
+    </div>
+    <div style="background:rgba(255,255,255,.14);border-radius:12px;padding:11px 14px;font-size:12px;color:white;display:flex;align-items:center;gap:8px;cursor:pointer;" onclick="showScreen('map')">
+      <span style="font-size:20px;">⚠️</span>
+      <div style="flex:1;"><strong>Pothole ahead in 200m</strong><br><span style="opacity:.85;font-size:11px;">Sarjapur Rd, near Bellandur Junction</span></div>
+      <span style="font-size:20px;opacity:.8;">›</span>
+    </div>
+  </div>
+  <div class="scrollable">
+    <div class="alert-banner animate-in" style="margin-top:14px;">
+      <span style="font-size:22px;flex-shrink:0;">🌧️</span>
+      <div><div style="font-size:12px;font-weight:800;color:#92400E;">High waterlogging risk today</div><div style="font-size:11px;color:#B45309;margin-top:2px;line-height:1.4;">Rain forecast 4–8 PM. Koramangala 6th Block flagged.</div></div>
+    </div>
+    <div class="section-title">Your Impact</div>
+    <div class="stat-grid animate-in">
+      <div class="stat-card"><div class="stat-num">23</div><div class="stat-lbl">Reports Filed</div></div>
+      <div class="stat-card"><div class="stat-num">14</div><div class="stat-lbl">Issues Fixed</div></div>
+      <div class="stat-card" style="cursor:pointer" onclick="showScreen('rewards')"><div class="stat-num">1,240</div><div class="stat-lbl">Points</div></div>
+      <div class="stat-card"><div class="stat-num">#8</div><div class="stat-lbl">City Rank</div></div>
+    </div>
+
+    <div class="section-title">Latest Damage Reports</div>
+
+    <div class="issue-item animate-in" onclick="openReport(0)">
+      <div style="width:70px;height:70px;border-radius:12px;overflow:hidden;flex-shrink:0;">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Pothole_in_India_2016.jpg/320px-Pothole_in_India_2016.jpg" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentNode.style.background='#FEE2E2';this.style.display='none'">
+      </div>
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:800;">Large Pothole</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">Sarjapur Road, Bellandur · 200m</div>
+        <div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;">
+          <span class="badge badge-red">Dangerous</span>
+          <span class="badge badge-yellow">17 confirms</span>
+          <span class="badge badge-blue">BBMP Notified</span>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);white-space:nowrap;">2h ago</div>
+    </div>
+
+    <div class="issue-item animate-in" onclick="openReport(1)">
+      <div style="width:70px;height:70px;border-radius:12px;overflow:hidden;flex-shrink:0;background:#EFF6FF;display:flex;align-items:center;justify-content:center;font-size:28px;">💧</div>
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:800;">Waterlogging + Cracks</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">Koramangala 6th Block · 1.2km</div>
+        <div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;">
+          <span class="badge badge-yellow">In Progress</span>
+          <span class="badge badge-blue">BBMP South</span>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);white-space:nowrap;">5h ago</div>
+    </div>
+
+    <div class="issue-item animate-in" onclick="openReport(2)">
+      <div style="width:70px;height:70px;border-radius:12px;overflow:hidden;flex-shrink:0;background:#FEF9C3;display:flex;align-items:center;justify-content:center;font-size:28px;">💡</div>
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:800;">Broken Streetlight</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">HSR Layout Sector 4 · 800m</div>
+        <div style="display:flex;gap:6px;margin-top:7px;"><span class="badge badge-yellow">Acknowledged</span></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);white-space:nowrap;">1d ago</div>
+    </div>
+
+    <div class="section-title">Community Feed</div>
+    <div class="card animate-in">
+      <div style="display:flex;gap:11px;align-items:flex-start;">
+        <div style="width:50px;height:50px;border-radius:10px;overflow:hidden;flex-shrink:0;background:#FEE2E2;">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Pothole_in_road_-_geograph.org.uk_-_696891.jpg/320px-Pothole_in_road_-_geograph.org.uk_-_696891.jpg" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none'">
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:13px;font-weight:800;">Massive pothole — MG Road underpass</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">@karthik_blr · 3h ago · 34 views</div>
+          <div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;">
+            <span class="badge badge-red">Danger: 8.2/10</span>
+            <span class="badge badge-yellow">6 days unresolved</span>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="vote-btn" id="vbtn-exists" onclick="castVote('exists')">👍 Still Exists (22)</button>
+        <button class="vote-btn" id="vbtn-fixed" onclick="castVote('fixed')">✅ Fixed (3)</button>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item active" onclick="showScreen('home')"><div class="nav-icon-wrap">🏠</div><div class="nav-label">Home</div></div>
+    <div class="nav-item" onclick="showScreen('map')"><div class="nav-icon-wrap">🗺️</div><div class="nav-label">Map</div></div>
+    <div class="cam-btn" onclick="showScreen('camera')">📸</div>
+    <div class="nav-item" onclick="showScreen('rewards')"><div class="nav-icon-wrap">🏆</div><div class="nav-label">Rewards</div></div>
+    <div class="nav-item" onclick="showScreen('profile')"><div class="nav-icon-wrap">👤</div><div class="nav-label">Profile</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN: MAP
+═══════════════════════════════ -->
+<div class="screen" id="screen-map">
+  <div class="status-bar">
+    <span style="cursor:pointer" onclick="showScreen('home')">‹ Back</span>
+    <span>Live Damage Map</span>
+    <span style="display:flex;align-items:center;gap:4px;"><span class="live-dot"></span>Live</span>
+  </div>
+  <div style="padding:10px 12px 6px;background:var(--card);border-bottom:.5px solid var(--border);flex-shrink:0;display:flex;gap:8px;align-items:center;">
+    <input id="map-search-input" type="text" placeholder="🔍 Search area, e.g. Koramangala..." style="flex:1;padding:10px 14px;border:1.5px solid var(--border);border-radius:24px;font-size:13px;outline:none;font-family:var(--font);background:var(--surface);" onfocus="this.style.borderColor='var(--orange)'" onblur="this.style.borderColor='var(--border)'">
+    <button style="padding:10px 14px;background:var(--orange);color:white;border:none;border-radius:12px;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);white-space:nowrap;" onclick="searchArea()">Search</button>
+  </div>
+  <div class="tab-row" style="background:var(--card);padding-bottom:10px;">
+    <div class="chip active" onclick="filterMap('all',this)">All</div>
+    <div class="chip" onclick="filterMap('pothole',this)">🕳️ Potholes</div>
+    <div class="chip" onclick="filterMap('flood',this)">💧 Flooding</div>
+    <div class="chip" onclick="filterMap('light',this)">💡 Lights</div>
+    <div class="chip" onclick="filterMap('crack',this)">🪨 Cracks</div>
+  </div>
+  <div style="flex:1;position:relative;overflow:hidden;">
+    <div id="leaflet-map" style="width:100%;height:100%;"></div>
+  </div>
+  <div id="area-info-panel" style="background:var(--card);border-top:1px solid var(--border);padding:12px 16px;flex-shrink:0;display:none;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div id="area-name" style="font-size:14px;font-weight:800;color:var(--text);"></div>
+      <span id="area-score-badge" class="badge"></span>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:8px;text-align:center;">
+      <div style="flex:1;"><div id="area-active" style="font-size:18px;font-weight:800;color:var(--red);">-</div><div style="font-size:9px;color:var(--muted);font-weight:600;">Active</div></div>
+      <div style="flex:1;border-left:.5px solid var(--border);"><div id="area-progress" style="font-size:18px;font-weight:800;color:var(--yellow);">-</div><div style="font-size:9px;color:var(--muted);font-weight:600;">In Progress</div></div>
+      <div style="flex:1;border-left:.5px solid var(--border);"><div id="area-fixed" style="font-size:18px;font-weight:800;color:var(--green);">-</div><div style="font-size:9px;color:var(--muted);font-weight:600;">Fixed</div></div>
+      <div style="flex:1;border-left:.5px solid var(--border);"><div id="area-score-num" style="font-size:18px;font-weight:800;color:var(--orange);">-</div><div style="font-size:9px;color:var(--muted);font-weight:600;">Score/10</div></div>
+    </div>
+    <div id="area-alert" style="font-size:11px;color:var(--orange);font-weight:600;padding:7px 10px;background:var(--orange-light);border-radius:8px;"></div>
+  </div>
+  <div style="padding:10px 16px;background:var(--card);border-top:.5px solid var(--border);flex-shrink:0;">
+    <div style="display:flex;gap:0;text-align:center;">
+      <div style="flex:1;border-right:.5px solid var(--border);padding-right:8px;"><div style="font-size:16px;font-weight:800;color:var(--red);">142</div><div style="font-size:9px;color:var(--muted);font-weight:600;margin-top:1px;">Active</div></div>
+      <div style="flex:1;border-right:.5px solid var(--border);padding:0 8px;"><div style="font-size:16px;font-weight:800;color:var(--yellow);">89</div><div style="font-size:9px;color:var(--muted);font-weight:600;margin-top:1px;">In Progress</div></div>
+      <div style="flex:1;border-right:.5px solid var(--border);padding:0 8px;"><div style="font-size:16px;font-weight:800;color:var(--green);">1,204</div><div style="font-size:9px;color:var(--muted);font-weight:600;margin-top:1px;">Fixed</div></div>
+      <div style="flex:1;padding-left:8px;"><div style="font-size:16px;font-weight:800;color:var(--orange);">4,821</div><div style="font-size:9px;color:var(--muted);font-weight:600;margin-top:1px;">Total</div></div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="showScreen('home')"><div class="nav-icon-wrap">🏠</div><div class="nav-label">Home</div></div>
+    <div class="nav-item active"><div class="nav-icon-wrap">🗺️</div><div class="nav-label">Map</div></div>
+    <div class="cam-btn" onclick="showScreen('camera')">📸</div>
+    <div class="nav-item" onclick="showScreen('rewards')"><div class="nav-icon-wrap">🏆</div><div class="nav-label">Rewards</div></div>
+    <div class="nav-item" onclick="showScreen('profile')"><div class="nav-icon-wrap">👤</div><div class="nav-label">Profile</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN: CAMERA
+     Layout: camera fills entire space.
+     Fallback replaces camera view (no overlap).
+═══════════════════════════════ -->
+<div class="screen" id="screen-camera">
+  <!-- CAMERA STEP 1: viewfinder -->
+  <div id="cam-step1" style="flex:1;display:flex;flex-direction:column;position:relative;overflow:hidden;background:#000;">
+
+    <!-- Live video -->
+    <video id="cam-video" autoplay playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;"></video>
+    <!-- Frozen capture canvas -->
+    <canvas id="cam-canvas" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;"></canvas>
+
+    <!-- Guide overlay (pointer-events:none — never blocks video/buttons) -->
+    <div class="cam-guide-overlay" id="cam-guide">
+      <div style="color:rgba(255,255,255,.8);font-size:12px;font-weight:600;margin-bottom:16px;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.6);">Align road damage within the frame</div>
+      <div class="cam-frame">
+        <div class="cc tl"></div><div class="cc tr"></div><div class="cc bl"></div><div class="cc br"></div>
+        <div class="scan-line"></div>
+      </div>
+      <div style="color:rgba(255,255,255,.55);font-size:11px;margin-top:16px;text-align:center;line-height:1.5;text-shadow:0 1px 3px rgba(0,0,0,.6);">AI auto-detects type &amp; severity</div>
+    </div>
+
+    <!-- NO-CAMERA FALLBACK — full absolute cover, shown only when camera unavailable -->
+    <div class="cam-fallback" id="cam-fallback" style="display:none;">
+      <div style="font-size:52px;">📷</div>
+      <h3>Camera Unavailable</h3>
+      <p>Camera permission was denied or your device does not support camera access here.<br>You can still upload a photo from your gallery.</p>
+      <label class="upload-label">
+        📁 Upload from Gallery
+        <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleFileUpload(event)">
+      </label>
+    </div>
+
+    <!-- Top bar: cancel + flip -->
+    <div class="cam-top-bar">
+      <div class="cam-top-btn" onclick="stopCamera();showScreen('home')">✕ Cancel</div>
+      <div style="color:rgba(255,255,255,.7);font-size:13px;font-weight:600;">New Report</div>
+      <div class="cam-top-btn" id="flip-btn" onclick="flipCamera()" style="display:none;">🔄 Flip</div>
+    </div>
+
+    <!-- Bottom controls -->
+    <div class="cam-controls-bar" id="cam-controls">
+      <label class="cam-side-btn" title="Upload from gallery">
+        🖼️
+        <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event)">
+      </label>
+      <div class="shutter-btn" onclick="capturePhoto()" title="Take photo">📸</div>
+      <div class="cam-side-btn" onclick="toggleFlash()" title="Toggle flash" id="flash-btn">⚡</div>
+    </div>
+  </div>
+
+  <!-- CAMERA STEP 2: AI results -->
+  <div id="cam-step2" class="ai-screen" style="display:none;">
+    <div class="status-bar">
+      <span style="cursor:pointer" onclick="retakePhoto()">‹ Retake</span>
+      <span>AI Analysis</span>
+      <span></span>
+    </div>
+    <div class="captured-thumb">
+      <img id="captured-img" src="" alt="Captured photo">
+    </div>
+    <div id="ai-scanning" style="text-align:center;padding:14px;background:var(--orange-light);flex-shrink:0;">
+      <div style="font-size:13px;font-weight:700;color:var(--orange);">
+        <span class="loading-dots"><span>● </span><span>● </span><span>●</span></span> AI analyzing image...
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;">Detecting damage type, severity &amp; GPS location</div>
+    </div>
+    <div class="scrollable" id="ai-results" style="display:none;">
+      <div class="card animate-in" style="margin-top:12px;">
+        <div class="danger-score">8.2</div>
+        <div style="text-align:center;font-size:14px;font-weight:800;color:var(--danger-text);margin-bottom:12px;">HIGH DANGER SCORE</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+          <span class="badge badge-red">🕳️ Deep Pothole</span>
+          <span class="badge badge-red">Dangerous</span>
+        </div>
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px;">Severity</div>
+        <div class="severity-bar">
+          <div class="severity-seg low"></div>
+          <div class="severity-seg mid"></div>
+          <div class="severity-seg high"></div>
+          <div class="severity-seg high"></div>
+          <div class="severity-seg"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:4px;font-weight:600;"><span>Minor</span><span>Moderate</span><span>Dangerous</span></div>
+        <div style="margin-top:12px;padding:10px;background:#FEF2F2;border-radius:10px;font-size:11px;color:var(--danger-text);font-weight:600;line-height:1.4;">⚠️ Immediate risk to vehicles &amp; pedestrians. Priority escalation recommended.</div>
+      </div>
+      <div class="card animate-in">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:9px;">📍 Auto-Detected Location</div>
+        <div style="font-size:14px;font-weight:800;color:var(--text);">Sarjapur Road, Bellandur</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px;">12.9279° N, 77.6771° E · Accuracy ±5m</div>
+        <div style="display:flex;gap:6px;margin-top:9px;flex-wrap:wrap;">
+          <span class="badge badge-blue">BBMP South Zone</span>
+          <span class="badge badge-yellow">PWD State Road</span>
+        </div>
+      </div>
+      <div class="card animate-in">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;">📤 Auto-Reporting</div>
+        <div style="font-size:12px;color:var(--text);margin-bottom:8px;line-height:1.7;">✉️ <strong>BBMP South Zone</strong> — Complaint with GPS &amp; image<br>📞 <strong>Helpline 1533</strong> — BBMP 24×7<br>🌐 <strong>bbmp.sahaaya.in</strong> — Auto-filed</div>
+        <div style="padding:10px;background:var(--orange-light);border-radius:10px;font-size:11px;color:var(--orange);font-weight:600;line-height:1.5;">🔁 Auto follow-up in 3 days. Escalates to Commissioner in 7 days.</div>
+      </div>
+      <textarea class="input-field" style="height:70px;resize:none;" placeholder="Add a note (optional)..."></textarea>
+      <button class="btn" onclick="submitReport()">🚀 Submit Report to Authorities</button>
+      <button class="btn btn-outline" onclick="retakePhoto()">↩ Retake Photo</button>
+      <div style="height:16px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN: SUCCESS
+═══════════════════════════════ -->
+<div class="screen" id="screen-success">
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:28px 20px 0;overflow-y:auto;">
+    <div style="font-size:72px;margin-bottom:14px;">✅</div>
+    <div style="font-size:24px;font-weight:900;color:var(--text);margin-bottom:6px;text-align:center;">Report Submitted!</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:24px;">Report #BLR-2847 filed successfully</div>
+    <div class="card" style="width:100%;margin-bottom:14px;">
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:14px;">Report Status</div>
+      <div style="display:flex;align-items:center;">
+        <div class="status-step"><div class="status-dot done">✓</div><div style="font-size:9px;color:var(--muted);margin-top:3px;font-weight:600;">Reported</div></div>
+        <div class="status-line done"></div>
+        <div class="status-step"><div class="status-dot done">✓</div><div style="font-size:9px;color:var(--muted);margin-top:3px;font-weight:600;">Sent</div></div>
+        <div class="status-line"></div>
+        <div class="status-step"><div class="status-dot current"></div><div style="font-size:9px;color:var(--muted);margin-top:3px;font-weight:600;">Review</div></div>
+        <div class="status-line"></div>
+        <div class="status-step"><div class="status-dot"></div><div style="font-size:9px;color:var(--muted);margin-top:3px;font-weight:600;">Fixed</div></div>
+      </div>
+    </div>
+    <div class="card" style="width:100%;background:var(--orange-light);border-color:var(--orange);margin-bottom:14px;">
+      <div style="font-size:22px;font-weight:900;color:var(--orange);">+75 Points Earned! 🎉</div>
+      <div style="font-size:12px;color:var(--orange-dark);margin-top:5px;">You're now #7 in Bengaluru</div>
+      <div class="progress-bar dark" style="margin-top:10px;"><div class="progress-fill dark" style="width:83%;background:var(--orange);"></div></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:5px;">1,315 / 1,500 pts → "City Saver" badge</div>
+    </div>
+    <div style="display:flex;gap:10px;width:100%;margin-bottom:10px;">
+      <button class="btn" onclick="showScreen('home')">← Back to Home</button>
+      <button class="btn btn-outline" style="margin-top:0;" onclick="showScreen('rewards')">🎁 Redeem</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN: REWARDS
+═══════════════════════════════ -->
+<div class="screen" id="screen-rewards">
+  <div class="status-bar"><span>Bengaluru</span><span>Rewards & Points</span><span>🎁</span></div>
+  <div class="scrollable" style="padding-top:14px;">
+    <div class="card" style="background:linear-gradient(135deg,#E8500A,#C43E06);border:none;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;color:white;">
+        <div>
+          <div style="font-size:11px;opacity:.8;font-weight:700;letter-spacing:1px;">YOUR WALLET</div>
+          <div style="font-size:48px;font-weight:900;line-height:1.1;letter-spacing:-2px;">1,240</div>
+          <div style="font-size:11px;opacity:.85;font-weight:600;">Points · #8 Bengaluru</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:30px;">🏆</div>
+          <div style="background:rgba(255,255,255,.2);border-radius:12px;padding:5px 12px;font-size:11px;font-weight:700;margin-top:6px;">Road Guardian</div>
+        </div>
+      </div>
+      <div class="progress-bar" style="margin-top:14px;"><div class="progress-fill" style="width:83%;"></div></div>
+      <div style="font-size:10px;opacity:.75;margin-top:5px;color:white;">260 pts to "City Saver" badge</div>
+    </div>
+
+    <div class="section-title">🔥 Featured Rewards</div>
+    <div class="reward-card featured animate-in">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="font-size:40px;">🛒</div>
+        <div style="flex:1;">
+          <div style="font-size:15px;font-weight:900;color:var(--text);">Amazon Pay ₹100</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">Instant wallet credit</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+            <span class="badge badge-orange">🏆 1,000 pts</span>
+            <span class="badge badge-green">✓ You qualify!</span>
+          </div>
+        </div>
+        <button class="redeem-btn" onclick="redeemReward('Amazon Pay ₹100','Credited to Amazon Pay wallet','AMZRR100BLR4821')">Redeem</button>
+      </div>
+    </div>
+    <div class="section-title">🎟️ Vouchers</div>
+    <div class="reward-card animate-in">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="font-size:36px;">☕</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:800;">Starbucks ₹150</div>
+          <div style="font-size:11px;color:var(--muted);">Free drink · any Bengaluru outlet</div>
+          <span class="badge badge-orange" style="margin-top:6px;">🏆 800 pts</span>
+        </div>
+        <button class="redeem-btn" onclick="redeemReward('Starbucks ₹150','Free drink','SBRR150BLRCAFE')">Redeem</button>
+      </div>
+    </div>
+    <div class="reward-card animate-in">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="font-size:36px;">🍕</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:800;">Swiggy ₹200 Off</div>
+          <div style="font-size:11px;color:var(--muted);">₹200 off on 3 orders</div>
+          <span class="badge badge-orange" style="margin-top:6px;">🏆 900 pts</span>
+        </div>
+        <button class="redeem-btn" onclick="redeemReward('Swiggy ₹200 Off','₹200 off on 3 orders','SWRR200BLRFOOD')">Redeem</button>
+      </div>
+    </div>
+    <div class="reward-card animate-in">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="font-size:36px;">⛽</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:800;">BPCL Fuel ₹100</div>
+          <div style="font-size:11px;color:var(--muted);">Any BPCL pump · Bengaluru</div>
+          <span class="badge badge-orange" style="margin-top:6px;">🏆 700 pts</span>
+        </div>
+        <button class="redeem-btn" onclick="redeemReward('BPCL Fuel ₹100','BPCL pump Bengaluru','BPCLRR100BLRFUEL')">Redeem</button>
+      </div>
+    </div>
+    <div class="section-title">🚌 Transit Passes</div>
+    <div class="reward-card animate-in">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="font-size:36px;">🚇</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:800;">Namma Metro Day Pass</div>
+          <div style="font-size:11px;color:var(--muted);">Unlimited rides for 1 day</div>
+          <span class="badge badge-orange" style="margin-top:6px;">🏆 500 pts</span>
+        </div>
+        <button class="redeem-btn" onclick="redeemReward('Metro Day Pass','Unlimited metro rides 1 day','NMBLRDAY500PASS')">Redeem</button>
+      </div>
+    </div>
+    <div class="section-title">Bengaluru Leaderboard</div>
+    <div class="leaderboard-item" style="border-color:#D97706;">
+      <div class="rank-num" style="color:#D97706;">1</div>
+      <div class="avatar" style="background:#FEF3C7;color:#92400E;">AK</div>
+      <div style="flex:1;"><div style="font-size:13px;font-weight:800;">Ananya Kumar</div><div style="font-size:11px;color:var(--muted);">HSR · 34 reports</div></div>
+      <div class="pts-chip">3,840 pts</div>
+    </div>
+    <div class="leaderboard-item">
+      <div class="rank-num" style="color:#9CA3AF;">2</div>
+      <div class="avatar" style="background:#F3F4F6;color:#374151;">MR</div>
+      <div style="flex:1;"><div style="font-size:13px;font-weight:800;">Mohan Rao</div><div style="font-size:11px;color:var(--muted);">Koramangala · 28</div></div>
+      <div class="pts-chip">3,210 pts</div>
+    </div>
+    <div class="leaderboard-item" style="border-color:var(--orange);border-width:1.5px;">
+      <div class="rank-num" style="color:var(--orange);font-weight:900;">8</div>
+      <div class="avatar" style="background:var(--orange-light);color:var(--orange);">U</div>
+      <div style="flex:1;"><div style="font-size:13px;font-weight:800;color:var(--orange);">You — User</div><div style="font-size:11px;color:var(--muted);">Bellandur · 23</div></div>
+      <div class="pts-chip">1,240 pts</div>
+    </div>
+    <div style="height:20px;"></div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="showScreen('home')"><div class="nav-icon-wrap">🏠</div><div class="nav-label">Home</div></div>
+    <div class="nav-item" onclick="showScreen('map')"><div class="nav-icon-wrap">🗺️</div><div class="nav-label">Map</div></div>
+    <div class="cam-btn" onclick="showScreen('camera')">📸</div>
+    <div class="nav-item active"><div class="nav-icon-wrap">🏆</div><div class="nav-label">Rewards</div></div>
+    <div class="nav-item" onclick="showScreen('profile')"><div class="nav-icon-wrap">👤</div><div class="nav-label">Profile</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     SCREEN: PROFILE
+═══════════════════════════════ -->
+<div class="screen" id="screen-profile">
+  <div class="profile-header">
+    <div class="profile-avatar">U</div>
+    <div style="color:white;">
+      <div style="font-size:20px;font-weight:900;">User</div>
+      <div style="font-size:12px;opacity:.8;margin-top:2px;">+91 98765 43210 · Bellandur</div>
+      <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+        <span style="background:rgba(255,255,255,.18);color:white;border-radius:20px;padding:3px 11px;font-size:10px;font-weight:700;">🛡️ Road Guardian</span>
+        <span style="background:rgba(255,255,255,.18);color:white;border-radius:20px;padding:3px 11px;font-size:10px;font-weight:700;">Trust 94%</span>
+      </div>
+    </div>
+  </div>
+  <div class="scrollable" style="margin-top:-44px;padding-top:0;">
+    <div class="stat-grid" style="margin-top:0;">
+      <div class="stat-card"><div class="stat-num">23</div><div class="stat-lbl">Reports</div></div>
+      <div class="stat-card"><div class="stat-num">14</div><div class="stat-lbl">Fixed</div></div>
+      <div class="stat-card" style="cursor:pointer" onclick="showScreen('rewards')"><div class="stat-num">1,240</div><div class="stat-lbl">Points</div></div>
+      <div class="stat-card"><div class="stat-num">94%</div><div class="stat-lbl">Trust</div></div>
+    </div>
+    <div class="section-title">Road Quality Heatmap</div>
+    <div class="card">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px;font-weight:600;">Tap area for details</div>
+      <div style="display:flex;gap:4px;margin-bottom:5px;">
+        <div style="font-size:8px;color:var(--muted);flex:1;text-align:center;">HSR</div>
+        <div style="font-size:8px;color:var(--muted);flex:1;text-align:center;">Kora</div>
+        <div style="font-size:8px;color:var(--muted);flex:1;text-align:center;">Indra</div>
+        <div style="font-size:8px;color:var(--muted);flex:1;text-align:center;">White</div>
+        <div style="font-size:8px;color:var(--muted);flex:1;text-align:center;">BTM</div>
+        <div style="font-size:8px;color:var(--muted);flex:1;text-align:center;">Bellu</div>
+        <div style="font-size:8px;color:var(--muted);flex:1;text-align:center;">MG Rd</div>
+      </div>
+      <div style="display:flex;gap:4px;">
+        <div class="heatmap-cell" style="background:#22C55E;" onclick="showToast('HSR Layout: 8/10')">8</div>
+        <div class="heatmap-cell" style="background:#EAB308;" onclick="showToast('Koramangala: 5/10')">5</div>
+        <div class="heatmap-cell" style="background:#22C55E;" onclick="showToast('Indiranagar: 7/10')">7</div>
+        <div class="heatmap-cell" style="background:#EF4444;" onclick="showToast('Whitefield: 3/10')">3</div>
+        <div class="heatmap-cell" style="background:#EAB308;" onclick="showToast('BTM Layout: 6/10')">6</div>
+        <div class="heatmap-cell" style="background:#EF4444;" onclick="showToast('Bellandur: 4/10')">4</div>
+        <div class="heatmap-cell" style="background:#22C55E;" onclick="showToast('MG Road: 8/10')">8</div>
+      </div>
+    </div>
+    <div class="section-title">Settings</div>
+    <div class="card" style="padding:4px 0;">
+      <div class="settings-row" onclick="toggleSetting(this,'Passive bump detection toggled')">
+        <div><div style="font-size:13px;font-weight:700;">Passive Bump Detection</div><div style="font-size:11px;color:var(--muted);">Auto-detect potholes while driving</div></div>
+        <div class="toggle on"><div class="knob"></div></div>
+      </div>
+      <div class="settings-row" onclick="toggleSetting(this,'Real-time hazard alerts toggled')">
+        <div><div style="font-size:13px;font-weight:700;">Real-Time Hazard Alerts</div><div style="font-size:11px;color:var(--muted);">Warnings on your active route</div></div>
+        <div class="toggle on"><div class="knob"></div></div>
+      </div>
+      <div class="settings-row" onclick="toggleSetting(this,'Offline mode toggled')">
+        <div><div style="font-size:13px;font-weight:700;">Offline Mode</div><div style="font-size:11px;color:var(--muted);">Report without internet, sync later</div></div>
+        <div class="toggle off"><div class="knob"></div></div>
+      </div>
+    </div>
+    <div style="height:20px;"></div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="showScreen('home')"><div class="nav-icon-wrap">🏠</div><div class="nav-label">Home</div></div>
+    <div class="nav-item" onclick="showScreen('map')"><div class="nav-icon-wrap">🗺️</div><div class="nav-label">Map</div></div>
+    <div class="cam-btn" onclick="showScreen('camera')">📸</div>
+    <div class="nav-item" onclick="showScreen('rewards')"><div class="nav-icon-wrap">🏆</div><div class="nav-label">Rewards</div></div>
+    <div class="nav-item active"><div class="nav-icon-wrap">👤</div><div class="nav-label">Profile</div></div>
+  </div>
+</div>
+
+</div><!-- /phone -->
+</div><!-- /app-shell -->
+
+<script>
+// ─────────────────────────────────────────
+// Safe element getter — eliminates null errors
+// ─────────────────────────────────────────
+function el(id){ return document.getElementById(id); }
+function show(id){ const e=el(id); if(e) e.style.display=''; }
+function hide(id){ const e=el(id); if(e) e.style.display='none'; }
+function setDisplay(id,v){ const e=el(id); if(e) e.style.display=v; }
+
+// ─────────────────────────────────────────
+// REPORT DATA
+// ─────────────────────────────────────────
+const reports = [
+  {
+    title:'Large Pothole — Sarjapur Road',
+    loc:'Sarjapur Road, Bellandur · 200m away',
+    img:'https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Pothole_in_India_2016.jpg/640px-Pothole_in_India_2016.jpg',
+    badge:'badge-red', badgeTxt:'Dangerous',
+    body:'<strong>Danger score: 8.2/10</strong><br>A large, deep pothole spanning nearly half the lane width. Active for 2 hours. 17 community members have confirmed it exists.<br><br>📍 GPS: 12.9279°N, 77.6771°E<br>🏛️ Authority: BBMP South Zone<br>📞 Status: Notified · Escalation in 5 days<br>🕑 Reported: 2 hours ago by <strong>You</strong>'
+  },
+  {
+    title:'Waterlogging + Cracks',
+    loc:'Koramangala 6th Block · 1.2km',
+    img:'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Pothole_in_road_-_geograph.org.uk_-_696891.jpg/640px-Pothole_in_road_-_geograph.org.uk_-_696891.jpg',
+    badge:'badge-yellow', badgeTxt:'In Progress',
+    body:'Road cracks combined with waterlogging near the main junction. Rain today may worsen conditions.<br><br>📍 Koramangala 6th Block Main Rd<br>🏛️ Authority: BBMP South Zone<br>🚧 Status: Crew dispatched — In Progress<br>🕑 Reported: 5 hours ago by <strong>priya_blr</strong>'
+  },
+  {
+    title:'Broken Streetlight',
+    loc:'HSR Layout Sector 4 · 800m',
+    img:'',
+    badge:'badge-yellow', badgeTxt:'Acknowledged',
+    body:'Streetlight out since yesterday evening. Creates a dark spot near the pedestrian crossing — pedestrian safety risk at night.<br><br>📍 HSR Layout, Sector 4, 27th Main<br>🏛️ Authority: BBMP Electrical Div.<br>📋 Status: Acknowledged · Repair queued<br>🕑 Reported: 1 day ago by <strong>mohan_hsr</strong>'
+  }
+];
+
+function openReport(idx) {
+  const r = reports[idx];
+  const imgEl = el('rmod-img');
+  const titleEl = el('rmod-title');
+  const locEl = el('rmod-loc');
+  const bodyEl = el('rmod-body');
+  const badgeEl = el('rmod-badge');
+  const modal = el('report-modal');
+  if(!modal) return;
+  if(imgEl){ imgEl.src = r.img || ''; imgEl.style.display = r.img ? 'block' : 'none'; }
+  if(titleEl) titleEl.textContent = r.title;
+  if(locEl) locEl.textContent = r.loc;
+  if(bodyEl) bodyEl.innerHTML = r.body;
+  if(badgeEl){ badgeEl.className = 'badge ' + r.badge; badgeEl.textContent = r.badgeTxt; }
+  modal.classList.add('open');
+}
+function closeReport(){ const m=el('report-modal'); if(m) m.classList.remove('open'); }
+function castVoteModal(t){ showToast(t==='exists'?'👍 Confirmed! +5 pts':'✅ Marked fixed! +10 pts'); }
+
+// ─────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────
+function showScreen(name){
+  if(name !== 'camera') stopCamera();
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const s = el('screen-'+name);
+  if(s) s.classList.add('active');
+  if(name === 'camera') initCamera();
+  if(name === 'map') setTimeout(initLeafletMap, 80);
+}
+
+// ─────────────────────────────────────────
+// TOAST
+// ─────────────────────────────────────────
+let toastTimer;
+function showToast(msg){
+  const t = el('toast'); if(!t) return;
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 3500);
+}
+
+// ─────────────────────────────────────────
+// LOGIN
+// ─────────────────────────────────────────
+function showOTP(){
+  setDisplay('login-step1','none');
+  setDisplay('login-step2','block');
+  setTimeout(autoFillOTP, 2400);
+}
+function autoFillOTP(){
+  ['8','4','7','2','9','3'].forEach((d,i)=>{
+    const b=el('otp'+i); if(b){b.value=d;b.classList.add('filled');}
+  });
+  const am=el('auto-msg');
+  if(am){am.innerHTML='✅ OTP auto-detected!';am.style.background='#DCFCE7';am.style.color='#166534';}
+}
+function otpInput(e,i){ if(e.value){e.classList.add('filled');const n=el('otp'+(i+1));if(n)n.focus();}else e.classList.remove('filled'); }
+function guestLogin(){ showScreen('home'); showToast('👤 Signed in as Guest'); }
+function verifyOTP(){ showScreen('home'); showToast('✅ Welcome, Ravi Kumar!'); }
+
+// ─────────────────────────────────────────
+// CAMERA — robust multi-device support
+// ─────────────────────────────────────────
+let camStream = null;
+let facingMode = 'environment'; // rear camera preferred
+let flashOn = false;
+
+// Demo pothole images to cycle through in sandbox/iframe mode
+const demoPotholeImgs = [
+  'https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Pothole_in_India_2016.jpg/640px-Pothole_in_India_2016.jpg',
+  'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Pothole_in_road_-_geograph.org.uk_-_696891.jpg/640px-Pothole_in_road_-_geograph.org.uk_-_696891.jpg',
+  'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Pothole_on_road.jpg/640px-Pothole_on_road.jpg',
+  'https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Bangalore_road.jpg/640px-Bangalore_road.jpg'
+];
+let demoImgIndex = 0;
+let demoMode = false;
+
+async function initCamera(){
+  setDisplay('cam-step2','none');
+  setDisplay('cam-step1','flex');
+
+  const videoEl  = el('cam-video');
+  const canvasEl = el('cam-canvas');
+  const fallback = el('cam-fallback');
+  const flipBtn  = el('flip-btn');
+
+  if(videoEl)  videoEl.style.display  = 'none';
+  if(canvasEl) canvasEl.style.display = 'none';
+  if(fallback) fallback.style.display = 'none';
+  demoMode = false;
+
+  // Check if mediaDevices API exists at all
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    showDemoMode(fallback, flipBtn);
+    return;
+  }
+
+  try {
+    if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
+
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video:{ facingMode:{ ideal: facingMode }, width:{ideal:1920}, height:{ideal:1080} },
+        audio:false
+      });
+    } catch(e){
+      stream = await navigator.mediaDevices.getUserMedia({ video:true, audio:false });
+    }
+
+    camStream = stream;
+    if(videoEl){ videoEl.srcObject=stream; videoEl.style.display='block'; videoEl.play().catch(()=>{}); }
+    if(flipBtn) flipBtn.style.display = 'block';
+    if(fallback) fallback.style.display = 'none';
+
+  } catch(err){
+    console.warn('Camera error:', err.name, err.message);
+    // Iframe/sandbox blocks camera — switch to demo mode instead of dead end
+    showDemoMode(fallback, flipBtn);
+  }
+}
+
+function showDemoMode(fallback, flipBtn){
+  demoMode = true;
+  if(flipBtn) flipBtn.style.display = 'none';
+
+  // Show demo viewfinder using a pothole image as background
+  const canvasEl = el('cam-canvas');
+  if(canvasEl){
+    canvasEl.style.display = 'block';
+    loadDemoFrame(canvasEl);
+  }
+  if(fallback) fallback.style.display = 'none'; // hide fallback — canvas IS the viewfinder
+
+  // Show a small non-blocking notice at top
+  showToast('📷 Demo mode — camera blocked by browser sandbox. Tap 📸 to use a sample photo, or upload your own 🖼️');
+}
+
+function loadDemoFrame(canvasEl){
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = ()=>{
+    const ctx = canvasEl.getContext('2d');
+    // Fill canvas to parent size
+    canvasEl.width  = canvasEl.offsetWidth  || 390;
+    canvasEl.height = canvasEl.offsetHeight || 500;
+    // Draw image covering canvas
+    const ar = img.width / img.height;
+    const cw = canvasEl.width, ch = canvasEl.height;
+    const car = cw / ch;
+    let sx=0,sy=0,sw=img.width,sh=img.height;
+    if(ar > car){ sw = img.height*car; sx=(img.width-sw)/2; }
+    else { sh = img.width/car; sy=(img.height-sh)/2; }
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+    // Dim overlay so guide frame is visible
+    ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.fillRect(0,0,cw,ch);
+  };
+  img.onerror = ()=>{
+    // Fallback: dark canvas with emoji
+    const ctx = canvasEl.getContext('2d');
+    canvasEl.width=390; canvasEl.height=500;
+    ctx.fillStyle='#1a1a1a'; ctx.fillRect(0,0,390,500);
+    ctx.font='80px serif'; ctx.textAlign='center'; ctx.fillText('🕳️',195,270);
+  };
+  img.src = demoPotholeImgs[demoImgIndex % demoPotholeImgs.length];
+}
+
+function flipCamera(){
+  if(demoMode){
+    demoImgIndex = (demoImgIndex+1) % demoPotholeImgs.length;
+    const canvasEl = el('cam-canvas');
+    if(canvasEl) loadDemoFrame(canvasEl);
+    showToast('🔄 Switched demo scene');
+    return;
+  }
+  facingMode = (facingMode==='environment') ? 'user' : 'environment';
+  initCamera();
+  showToast('🔄 Switched to '+(facingMode==='user'?'front':'rear')+' camera');
+}
+
+function stopCamera(){
+  if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
+  const v=el('cam-video'); if(v){v.srcObject=null;v.style.display='none';}
+}
+
+async function flipCamera(){
+  facingMode = (facingMode==='environment') ? 'user' : 'environment';
+  await initCamera();
+  showToast('🔄 Switched to '+(facingMode==='user'?'front':'rear')+' camera');
+}
+
+function toggleFlash(){
+  flashOn = !flashOn;
+  if(camStream){
+    const track = camStream.getVideoTracks()[0];
+    if(track && track.getCapabilities){
+      const caps = track.getCapabilities();
+      if(caps.torch){ track.applyConstraints({advanced:[{torch:flashOn}]}).catch(()=>{}); }
+    }
+  }
+  const fb = el('flash-btn'); if(fb) fb.textContent = flashOn ? '🔦' : '⚡';
+  showToast(flashOn ? '🔦 Flash ON' : '⚡ Flash OFF');
+}
+
+function capturePhoto(){
+  const video  = el('cam-video');
+  const canvas = el('cam-canvas');
+  if(!canvas) return;
+
+  if(demoMode){
+    // In demo mode canvas already has the pothole image — just use it
+    // But first draw it cleanly without the dim overlay
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = ()=>{
+      const ctx = canvas.getContext('2d');
+      const cw = canvas.width||390, ch = canvas.height||500;
+      const ar=img.width/img.height, car=cw/ch;
+      let sx=0,sy=0,sw=img.width,sh=img.height;
+      if(ar>car){sw=img.height*car;sx=(img.width-sw)/2;}
+      else{sh=img.width/car;sy=(img.height-sh)/2;}
+      ctx.drawImage(img,sx,sy,sw,sh,0,0,cw,ch);
+      demoImgIndex=(demoImgIndex+1)%demoPotholeImgs.length; // advance for next capture
+      showAIResults(canvas.toDataURL('image/jpeg',0.85));
+    };
+    img.onerror = ()=> showAIResults(demoPotholeImgs[demoImgIndex % demoPotholeImgs.length]);
+    img.src = demoPotholeImgs[demoImgIndex % demoPotholeImgs.length];
+    return;
+  }
+
+  const ctx = canvas.getContext('2d');
+  const w = (video && video.videoWidth > 0) ? video.videoWidth : 640;
+  const h = (video && video.videoHeight > 0) ? video.videoHeight : 480;
+  canvas.width = w; canvas.height = h;
+  if(video && video.videoWidth > 0){
+    ctx.drawImage(video, 0, 0, w, h);
+  } else {
+    ctx.fillStyle='#222'; ctx.fillRect(0,0,w,h);
+    ctx.font='120px serif'; ctx.textAlign='center'; ctx.fillText('🕳️',w/2,h/2+40);
+  }
+  showAIResults(canvas.toDataURL('image/jpeg', 0.85));
+}
+
+function handleFileUpload(e){
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => showAIResults(ev.target.result);
+  reader.readAsDataURL(file);
+}
+
+function showAIResults(imgSrc){
+  stopCamera();
+  setDisplay('cam-step1','none');
+  setDisplay('cam-step2','flex');
+  const ci = el('captured-img'); if(ci) ci.src = imgSrc;
+  const results = el('ai-results'); if(results) results.style.display = 'none';
+  const scanning = el('ai-scanning'); if(scanning) scanning.style.display = 'block';
+  setTimeout(()=>{
+    const s=el('ai-scanning'); if(s) s.style.display='none';
+    const r=el('ai-results'); if(r) r.style.display='block';
+  }, 2600);
+}
+
+function retakePhoto(){
+  setDisplay('cam-step2','none');
+  initCamera();
+}
+
+function submitReport(){
+  stopCamera();
+  showScreen('success');
+  showToast('🚀 Report #BLR-2847 sent to BBMP South Zone!');
+}
+
+// ─────────────────────────────────────────
+// LEAFLET MAP
+// ─────────────────────────────────────────
+const damageMarkers = [
+  {lat:12.9183,lng:77.6733,type:'pothole',sev:'red',  label:'🕳️ Deep Pothole',   loc:'Sarjapur Rd, Bellandur',  detail:'17 confirms · BBMP Notified · 2h ago'},
+  {lat:12.9352,lng:77.6245,type:'flood',  sev:'blue', label:'💧 Waterlogging',    loc:'Koramangala 6th Block',   detail:'In Progress · BBMP South · 5h ago'},
+  {lat:12.9762,lng:77.6033,type:'crack',  sev:'orange',label:'🪨 Road Crack',     loc:'MG Road Underpass',       detail:'6 days · BBMP East'},
+  {lat:12.9698,lng:77.7499,type:'pothole',sev:'green',label:'✅ Fixed',            loc:'Whitefield Main Rd',      detail:'Fixed 2 days ago'},
+  {lat:12.9591,lng:77.6387,type:'light',  sev:'red',  label:'💡 Streetlight',     loc:'Old Airport Rd, Domlur',  detail:'Night hazard · BBMP East'},
+  {lat:12.9165,lng:77.6101,type:'pothole',sev:'orange',label:'🕳️ Pothole',        loc:'BTM Layout 2nd Stage',    detail:'Reported · Minor'},
+  {lat:12.9121,lng:77.6446,type:'pothole',sev:'red',  label:'🕳️ Large Pothole',   loc:'HSR Layout 27th Main',    detail:'Dangerous · 8 reports'},
+  {lat:12.9591,lng:77.6971,type:'crack',  sev:'orange',label:'🪨 Crack',          loc:'Marathahalli Bridge',     detail:'3 days · BBMP East'},
+  {lat:13.0358,lng:77.5970,type:'flood',  sev:'orange',label:'💧 Waterlogging',   loc:'Hebbal Flyover',          detail:'1 day ago'},
+  {lat:12.9850,lng:77.5933,type:'light',  sev:'orange',label:'💡 Streetlight',    loc:'Malleshwaram 18th Cross', detail:'3 days unresolved'}
+];
+const sevColors = {red:'#EF4444',orange:'#F97316',blue:'#3B82F6',green:'#22C55E'};
+let leafMap=null, allLeafMarkers=[];
+
+function initLeafletMap(){
+  const mapDiv = el('leaflet-map');
+  if(!mapDiv || leafMap) return;
+  leafMap = L.map('leaflet-map',{zoomControl:true}).setView([12.9716,77.5946],12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(leafMap);
+  L.circleMarker([12.9279,77.6771],{radius:9,fillColor:'#3B82F6',fillOpacity:1,color:'white',weight:3})
+   .addTo(leafMap).bindPopup('<b>📍 Your Location</b><br>Bellandur');
+  damageMarkers.forEach(d=>{
+    const color=sevColors[d.sev]||'#999';
+    const icon=L.divIcon({className:'',html:`<div style="width:32px;height:32px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${color};border:2.5px solid white;box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;"><span style="transform:rotate(45deg);font-size:12px;">${d.label.split(' ')[0]}</span></div>`,iconSize:[32,32],iconAnchor:[16,32],popupAnchor:[0,-34]});
+    const m=L.marker([d.lat,d.lng],{icon}).bindPopup(`<div style="font-family:-apple-system,sans-serif;min-width:160px;"><b style="font-size:13px;">${d.label}</b><br><span style="font-size:11px;color:#E8500A;">${d.loc}</span><br><span style="font-size:10px;color:#6B7280;">${d.detail}</span></div>`,{maxWidth:200}).addTo(leafMap);
+    m._damageType=d.type; allLeafMarkers.push(m);
+  });
+  window.leafMap=leafMap;
+}
+
+function filterLeafletMarkers(type){
+  allLeafMarkers.forEach(m=>{
+    const show=(type==='all'||m._damageType===type);
+    if(show&&!leafMap.hasLayer(m)) m.addTo(leafMap);
+    else if(!show&&leafMap.hasLayer(m)) leafMap.removeLayer(m);
+  });
+}
+
+const areaData={
+  koramangala:{name:'Koramangala',lat:12.9352,lng:77.6245,active:18,progress:5,fixed:112,score:5,color:'badge-yellow',alert:'⚠️ Waterlogging risk today'},
+  hsr:{name:'HSR Layout',lat:12.9121,lng:77.6446,active:6,progress:2,fixed:203,score:8,color:'badge-green',alert:'✅ Good road quality'},
+  indiranagar:{name:'Indiranagar',lat:12.9784,lng:77.6408,active:9,progress:3,fixed:178,score:7,color:'badge-green',alert:'🔧 100ft Road repaired'},
+  whitefield:{name:'Whitefield',lat:12.9698,lng:77.7499,active:31,progress:9,fixed:88,score:3,color:'badge-red',alert:'🚨 Poor condition'},
+  btm:{name:'BTM Layout',lat:12.9165,lng:77.6101,active:13,progress:4,fixed:134,score:6,color:'badge-yellow',alert:'⚠️ 2nd Stage under maintenance'},
+  bellandur:{name:'Bellandur',lat:12.9279,lng:77.6771,active:22,progress:7,fixed:97,score:4,color:'badge-red',alert:'🚨 7 active reports · BBMP escalated'},
+  'mg road':{name:'MG Road',lat:12.9762,lng:77.6033,active:4,progress:1,fixed:267,score:8,color:'badge-green',alert:'✅ Well maintained'},
+  marathahalli:{name:'Marathahalli',lat:12.9591,lng:77.6971,active:19,progress:6,fixed:105,score:4,color:'badge-red',alert:'🚨 Bridge approach cracked'},
+  jayanagar:{name:'Jayanagar',lat:12.9308,lng:77.5931,active:8,progress:3,fixed:189,score:7,color:'badge-green',alert:'✅ Good condition'},
+  hebbal:{name:'Hebbal',lat:13.0358,lng:77.5970,active:16,progress:5,fixed:98,score:5,color:'badge-yellow',alert:'⚠️ Flyover road potholes'}
+};
+
+function searchArea(){
+  const q=(el('map-search-input')||{}).value||'';
+  const qn=q.toLowerCase().trim();
+  let matched=null;
+  for(const key in areaData){ if(qn.includes(key)||key.includes(qn)){matched=areaData[key];break;} }
+  if(matched){
+    const panel=el('area-info-panel');
+    if(el('area-name')) el('area-name').textContent='📍 '+matched.name;
+    if(el('area-active')) el('area-active').textContent=matched.active;
+    if(el('area-progress')) el('area-progress').textContent=matched.progress;
+    if(el('area-fixed')) el('area-fixed').textContent=matched.fixed;
+    if(el('area-score-num')) el('area-score-num').textContent=matched.score+'/10';
+    if(el('area-alert')) el('area-alert').textContent=matched.alert;
+    const badge=el('area-score-badge');
+    if(badge){badge.className='badge '+matched.color;badge.textContent={badge_green:'Good','badge-green':'Good','badge-yellow':'Fair','badge-red':'Poor'}[matched.color]||matched.color.split('-')[1];}
+    if(panel) panel.style.display='block';
+    if(window.leafMap) window.leafMap.setView([matched.lat,matched.lng],15);
+    showToast('📊 Showing data for '+matched.name);
+  } else {
+    showToast('📍 Try: Koramangala, HSR, Whitefield, Bellandur...');
+  }
+}
+
+function filterMap(type,el_){
+  document.querySelectorAll('#screen-map .chip').forEach(c=>c.classList.remove('active'));
+  el_.classList.add('active');
+  if(leafMap) filterLeafletMarkers(type);
+  showToast('🗂️ Showing: '+(type==='all'?'All issues':type));
+}
+
+// ─────────────────────────────────────────
+// VOTING
+// ─────────────────────────────────────────
+function castVote(type){
+  const eb=el('vbtn-exists'),fb=el('vbtn-fixed');
+  if(type==='exists'){if(eb)eb.classList.add('v-exists');if(fb)fb.classList.remove('v-fixed');showToast('👍 Confirmed! +5 pts');}
+  else{if(fb)fb.classList.add('v-fixed');if(eb)eb.classList.remove('v-exists');showToast('✅ Marked fixed! +10 pts');}
+}
+
+// ─────────────────────────────────────────
+// SETTINGS
+// ─────────────────────────────────────────
+function toggleSetting(row,msg){
+  const toggle=row.querySelector('.toggle');
+  if(!toggle) return;
+  const isOn=toggle.classList.contains('on');
+  toggle.classList.toggle('on',!isOn); toggle.classList.toggle('off',isOn);
+  showToast((isOn?'⭕ ':'✅ ')+msg);
+}
+
+// ─────────────────────────────────────────
+// REWARDS MODAL
+// ─────────────────────────────────────────
+function redeemReward(title,desc,code){
+  const mt=el('modal-title'),md=el('modal-desc'),mc=el('modal-code'),rm=el('redeem-modal');
+  if(mt) mt.textContent=title;
+  if(md) md.textContent=desc;
+  if(mc) mc.textContent=code;
+  if(rm) rm.classList.add('open');
+  showToast('🎉 Reward redeemed!');
+}
+function closeModal(){ const m=el('redeem-modal'); if(m) m.classList.remove('open'); }
+function copyCode(){
+  const code=(el('modal-code')||{}).textContent||'';
+  if(navigator.clipboard){ navigator.clipboard.writeText(code).then(()=>showToast('📋 Code copied: '+code)); }
+  else showToast('📋 Your code: '+code);
+}
+
+// ─────────────────────────────────────────
+// STARTUP
+// ─────────────────────────────────────────
+window.addEventListener('load',()=>{
+  setTimeout(()=>showToast('⚠️ Pothole 200m ahead — Sarjapur Road'), 1200);
+});
+</script>
+</body>
+</html>
